@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor Diploma - WepFoto</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <link rel="stylesheet" href="../css/carnet.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+    <div class="app-wrapper">
+        <nav class="top-nav">
+            <button onclick="window.location.href='panel-de-control.html'" class="btn-back">
+                ← Volver al Dashboard
+            </button>
+            <span class="page-title">Edición de Foto DIPLOMA (5x6 cm)</span>
+        </nav>
+
+        <div class="main-editor-layout">
+            <section class="editor-section" id="drop-zone">
+                <input type="file" id="fileInput" hidden accept="image/*">
+                
+                <div id="upload-placeholder" class="placeholder-content">
+                    <div class="icon-upload">📜</div>
+                    <h2>Arrastra la foto para Diploma</h2>
+                    <p>Medida: 50mm x 60mm</p>
+                </div>
+
+                <div class="cropper-container">
+                    <img id="image-to-edit" src="" alt="">
+                </div>
+            </section>
+
+            <aside class="details-panel">
+                <div class="panel-header">
+                    <h3>Detalles del Pedido</h3>
+                </div>
+
+                <div class="config-group">
+                    <label for="quantity-input">Ingresa la cantidad de fotos</label>
+                    <input type="number" id="quantity-input" min="1" value="1" oninput="updatePrice()" 
+                        style="width: 100%; padding: 12px; border-radius: 10px; border: 2px solid #eee; font-weight: 600; font-size: 16px;">
+                </div>
+
+                <div class="delivery-option" style="background: #f0f7ff; padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #3498db;">
+                    <label style="display: flex; align-items: center; cursor: pointer; gap: 10px; font-weight: bold; color: #0d2b38;">
+                        <input type="checkbox" id="delivery-checkbox" onchange="updatePrice()" style="width: 20px; height: 20px;">
+                        🛵 Envío (León)
+                    </label>
+                </div>
+
+                <div class="order-summary">
+                    <div class="summary-item">
+                        <span>Medida técnica:</span>
+                        <span>50mm x 60mm</span>
+                    </div>
+                    <div class="summary-item">
+                        <span>Precio por foto:</span>
+                        <span>C$ 40.00</span>
+                    </div>
+                    <div id="delivery-row" class="summary-item" style="display: none; color: #27ae60; font-weight: bold;">
+                        <span>Envío León:</span>
+                        <span>C$ 40.00</span>
+                    </div>
+                    <div class="price-display">
+                        <span class="label">Total a pagar:</span>
+                        <span id="total-price" class="amount">C$ 40.00</span>
+                    </div>
+                </div>
+
+                <button class="btn-print" onclick="generatePrint()">
+                    GENERAR HOJA DE IMPRESIÓN
+                </button>
+            </aside>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('fileInput');
+        const image = document.getElementById('image-to-edit');
+        const placeholder = document.getElementById('upload-placeholder');
+        let cropper;
+
+        dropZone.onclick = () => { if(!cropper) fileInput.click(); };
+        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add('drag-active'); };
+        dropZone.ondragleave = () => { dropZone.classList.remove('drag-active'); };
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-active');
+            handleFile(e.dataTransfer.files[0]);
+        };
+        fileInput.onchange = (e) => handleFile(e.target.files[0]);
+
+        function handleFile(file) {
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    image.src = e.target.result;
+                    placeholder.style.display = 'none';
+                    if(cropper) cropper.destroy();
+                    
+                    // PROPORCIÓN 5:6
+                    cropper = new Cropper(image, {
+                        aspectRatio: 5 / 6,
+                        viewMode: 1,
+                        autoCropArea: 1
+                    });
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function updatePrice() {
+            const qtyInput = document.getElementById('quantity-input');
+            let qty = parseInt(qtyInput.value) || 0;
+            const pricePerPhoto = 40; // Puedes cambiar este precio
+            const deliveryCost = 40;
+            const isDelivery = document.getElementById('delivery-checkbox').checked;
+
+            let subtotal = qty * pricePerPhoto;
+            let total = isDelivery ? subtotal + deliveryCost : subtotal;
+
+            document.getElementById('delivery-row').style.display = isDelivery ? 'flex' : 'none';
+            document.getElementById('total-price').innerText = `C$ ${total.toFixed(2)}`;
+        }
+
+        async function generatePrint() {
+            if (!cropper) return alert("Carga una foto primero");
+            const qty = parseInt(document.getElementById('quantity-input').value);
+            if (qty < 1) return alert("Cantidad no válida");
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            const canvas = cropper.getCroppedCanvas({ width: 1000, height: 1200 });
+            const imgData = canvas.toDataURL('image/jpeg', 1.0);
+
+            // Medidas en mm (50x60)
+            const imgW = 50; 
+            const imgH = 60;
+            const margin = 10; 
+            const gap = 5;
+            let x = margin; 
+            let y = margin;
+
+            for (let i = 0; i < qty; i++) {
+                doc.addImage(imgData, 'JPEG', x, y, imgW, imgH);
+                x += imgW + gap;
+                if (x + imgW > 200) { x = margin; y += imgH + gap; }
+                // Si se sale de la hoja A4 (aprox 297mm alto)
+                if (y + imgH > 280 && i < qty - 1) {
+                    doc.addPage();
+                    x = margin;
+                    y = margin;
+                }
+            }
+            doc.save("WepFoto_Diploma.pdf");
+        }
+    </script>
+</body>
+</html>

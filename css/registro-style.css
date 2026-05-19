@@ -1,0 +1,24 @@
+/* Ajustes específicos para el registro */
+.login-container {
+    max-width: 450px; /* Un poco más ancho para que los campos luzcan mejor */
+    margin-top: 20px;
+    margin-bottom: 20px;
+}
+
+.form-group input {
+    transition: all 0.3s ease;
+}
+
+/* Efecto visual cuando el usuario escribe */
+.form-group input:focus {
+    border-color: #764ba2;
+    background-color: #f9f9ff;
+}
+
+/* Estilo para mensajes de error o validación (por si los usas luego) */
+.error-msg {
+    color: #e74c3c;
+    font-size: 0.8rem;
+    margin-top: 5px;
+    display: none;
+}

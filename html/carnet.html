@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor Carnet Multicantidad - WepFoto</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <link rel="stylesheet" href="../css/carnet.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+    <div class="app-wrapper">
+        <nav class="top-nav">
+            <button onclick="window.location.href='panel-de-control.html'" class="btn-back">← Volver</button>
+            <span class="page-title">Editor Carnet - 3x4 cm</span>
+        </nav>
+
+        <div class="main-editor-layout">
+            <div class="photos-container-scroll" id="scroll-container">
+                
+                <section class="editor-section" id="drop-zone">
+                    <input type="file" id="fileInput" hidden accept="image/*">
+                    <div id="upload-placeholder" class="placeholder-content">
+                        <div class="icon-upload">☁️</div>
+                        <h2>+ Agregar Foto</h2>
+                        <p>Haz clic para subir</p>
+                    </div>
+                </section>
+
+                <h3 style="color: #a2ff3d; margin-top: 20px;">Fotos en el pedido:</h3>
+                <div id="photo-list" class="photo-list">
+                    </div>
+            </div>
+
+            <aside class="details-panel">
+                <div class="panel-header"><h3>Resumen</h3></div>
+                
+                <div class="delivery-option">
+                    <label style="color: #0d2b38; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="delivery-checkbox" onchange="updateTotal()"> 🛵 Envío (León) +C$40
+                    </label>
+                </div>
+
+                <div class="order-summary">
+                    <div class="summary-item"><span>Precio base:</span><span>C$ 10.00</span></div>
+                    <div class="summary-item" style="color: #27ae60; font-weight: bold;">
+                        <span>Promo 3 fotos:</span><span>C$ 20.00</span>
+                    </div>
+                    <div class="price-display">
+                        <span class="label">Total:</span>
+                        <span id="total-price" class="amount">C$ 0.00</span>
+                    </div>
+                </div>
+
+                <button class="btn-print" onclick="generateFullPDF()">GENERAR PDF</button>
+            </aside>
+        </div>
+    </div>
+
+    <div id="editor-modal" class="editor-modal">
+        <div class="cropper-wrapper">
+            <img id="image-to-crop" src="">
+        </div>
+        <div class="modal-actions">
+            <button onclick="saveCroppedPhoto()" class="btn-confirm-modal">CONFIRMAR</button>
+            <button onclick="closeModal()" class="btn-cancel-modal">CANCELAR</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <script>
+        const { jsPDF } = window.jspdf;
+        let cropper;
+        let photosArray = []; 
+
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('drop-zone');
+        const modal = document.getElementById('editor-modal');
+        const imageToCrop = document.getElementById('image-to-crop');
+
+        dropZone.onclick = () => fileInput.click();
+        fileInput.onchange = (e) => handleFile(e.target.files[0]);
+
+        function handleFile(file) {
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imageToCrop.src = e.target.result;
+                    modal.style.display = 'flex';
+                    if(cropper) cropper.destroy();
+                    
+                    // Configuración para que la imagen se adapte al contenedor
+                    cropper = new Cropper(imageToCrop, { 
+                        aspectRatio: 25 / 35, 
+                        viewMode: 1,
+                        autoCropArea: 0.9
+                    });
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function saveCroppedPhoto() {
+            const canvas = cropper.getCroppedCanvas({ width: 500, height: 700 });
+            photosArray.push({ dataUrl: canvas.toDataURL('image/jpeg', 0.9), quantity: 1 });
+            
+            renderPhotos();
+            closeModal();
+            updateTotal();
+
+            // Scroll automático al final
+            setTimeout(() => {
+                const container = document.getElementById('scroll-container');
+                container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+            }, 100);
+        }
+
+        function closeModal() { modal.style.display = 'none'; fileInput.value = ''; }
+
+        function renderPhotos() {
+            const container = document.getElementById('photo-list');
+            container.innerHTML = '';
+            photosArray.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'photo-item';
+                div.innerHTML = `
+                    <img src="${item.dataUrl}">
+                    <div class="qty-controls">
+                        <input type="number" value="${item.quantity}" min="1" onchange="updateQuantity(${index}, this.value)">
+                    </div>
+                    <span class="btn-remove" onclick="removePhoto(${index})">Eliminar</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateQuantity(index, val) {
+            photosArray[index].quantity = Math.max(1, parseInt(val) || 1);
+            updateTotal();
+        }
+
+        function removePhoto(index) {
+            photosArray.splice(index, 1);
+            renderPhotos();
+            updateTotal();
+        }
+
+        function updateTotal() {
+    let subtotal = 0;
+    
+    photosArray.forEach(photo => {
+        const qty = photo.quantity;
+        
+        // Calculamos cuántos grupos de 3 fotos hay
+        const gruposDeTres = Math.floor(qty / 3);
+        // Calculamos cuántas fotos quedan fuera de los grupos de 3
+        const fotosSobrantes = qty % 3;
+        
+        // Cada grupo de 3 cuesta C$ 20.00
+        // Cada foto sobrante cuesta C$ 10.00
+        subtotal += (gruposDeTres * 20) + (fotosSobrantes * 10);
+    });
+
+    const isDelivery = document.getElementById('delivery-checkbox').checked;
+    const total = isDelivery ? subtotal + 40 : subtotal;
+    document.getElementById('total-price').innerText = `C$ ${total.toFixed(2)}`;
+}
+
+        async function generateFullPDF() {
+            if (photosArray.length === 0) return alert("Agrega fotos primero");
+            const doc = new jsPDF();
+            let x = 10, y = 10;
+            photosArray.forEach((item) => {
+                for (let i = 0; i < item.quantity; i++) {
+                    if (y + 35 > 280) { doc.addPage(); x = 10; y = 10; }
+                    doc.addImage(item.dataUrl, 'JPEG', x, y, 25, 35);
+                    x += 30;
+                    if (x + 25 > 200) { x = 10; y += 40; }
+                }
+            });
+            doc.save("Pedido_WepFoto.pdf");
+        }
+    </script>
+</body>
+</html>

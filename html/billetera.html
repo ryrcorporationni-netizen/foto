@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billetera - WepFoto León</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <link rel="stylesheet" href="../css/carnet.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+    <div class="app-wrapper">
+        <nav class="top-nav">
+            <button onclick="window.location.href='panel-de-control.html'" class="btn-back">
+                ← Volver al Dashboard
+            </button>
+            <span class="page-title">Edición: BILLETERA (6x9 cm)</span>
+        </nav>
+
+        <div class="main-editor-layout">
+            <section class="editor-section" id="drop-zone">
+                <input type="file" id="fileInput" hidden accept="image/*">
+                
+                <div id="upload-placeholder" class="placeholder-content">
+                    <div class="icon-upload">👛</div>
+                    <h2>Carga la foto para Billetera</h2>
+                    <p>Medida: 6 x 9 cm</p>
+                </div>
+
+                <div class="cropper-container">
+                    <img id="image-to-edit" src="" alt="">
+                </div>
+            </section>
+
+            <aside class="details-panel">
+                <div class="panel-header">
+                    <h3>Detalles del Pedido</h3>
+                    <p style="color: #666; font-size: 12px;">C$ 60.00 c/u | ¡2 por C$ 100.00!</p>
+                </div>
+
+                <div class="config-group">
+                    <label>Cantidad de fotos:</label>
+                    <input type="number" id="quantity-input" min="1" value="1" oninput="updatePrice()" 
+                        style="width: 100%; padding: 12px; border-radius: 10px; border: 2px solid #ddd;">
+                </div>
+
+                <div class="delivery-option" style="background: #f0f7ff; padding: 15px; border-radius: 12px; margin: 15px 0; border: 1px solid #3498db;">
+                    <label style="display: flex; align-items: center; cursor: pointer; gap: 10px; font-weight: bold;">
+                        <input type="checkbox" id="delivery-checkbox" onchange="updatePrice()" style="width: 20px; height: 20px;">
+                        🛵 Envío a domicilio (León)
+                    </label>
+                </div>
+
+                <div class="order-summary">
+                    <div class="summary-item">
+                        <span>Medida técnica:</span>
+                        <span>60mm x 90mm</span>
+                    </div>
+
+                    <div id="promo-tag" style="background: #e1f5fe; color: #0288d1; padding: 8px; border-radius: 8px; font-size: 12px; margin: 10px 0; display: none; text-align: center; font-weight: bold; border: 1px solid #b3e5fc;">
+                        ✨ Promoción: 2 por C$ 100 aplicada
+                    </div>
+
+                    <div id="delivery-row" class="summary-item" style="display: none; color: #27ae60; font-weight: bold;">
+                        <span>Envío León:</span>
+                        <span>C$ 40.00</span>
+                    </div>
+
+                    <div class="price-display">
+                        <span class="label">Total a Cobrar:</span>
+                        <span id="total-price" class="amount">C$ 60.00</span>
+                    </div>
+                </div>
+
+                <button class="btn-print" onclick="generatePrint()">
+                    GENERAR PDF DE IMPRESIÓN
+                </button>
+            </aside>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('fileInput');
+        const image = document.getElementById('image-to-edit');
+        const placeholder = document.getElementById('upload-placeholder');
+        let cropper;
+
+        dropZone.onclick = () => { if(!cropper) fileInput.click(); };
+        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add('drag-active'); };
+        dropZone.ondragleave = () => { dropZone.classList.remove('drag-active'); };
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-active');
+            handleFile(e.dataTransfer.files[0]);
+        };
+        fileInput.onchange = (e) => handleFile(e.target.files[0]);
+
+        function handleFile(file) {
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    image.src = e.target.result;
+                    placeholder.style.display = 'none';
+                    if(cropper) cropper.destroy();
+                    
+                    // ASPECT RATIO 2:3 (Para 6x9 cm)
+                    cropper = new Cropper(image, {
+                        aspectRatio: 6 / 9,
+                        viewMode: 1,
+                        autoCropArea: 1
+                    });
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function updatePrice() {
+            let qty = parseInt(document.getElementById('quantity-input').value) || 0;
+            const deliveryCost = 40;
+            const isDelivery = document.getElementById('delivery-checkbox').checked;
+            const promoTag = document.getElementById('promo-tag');
+            
+            let subtotal = 0;
+
+            // Lógica: 2 por 100, sino 60 c/u
+            if (qty === 2) {
+                subtotal = 100;
+                promoTag.style.display = 'block';
+            } else {
+                subtotal = qty * 60;
+                promoTag.style.display = 'none';
+            }
+
+            let total = subtotal + (isDelivery ? deliveryCost : 0);
+            document.getElementById('delivery-row').style.display = isDelivery ? 'flex' : 'none';
+            document.getElementById('total-price').innerText = `C$ ${total.toFixed(2)}`;
+        }
+
+        async function generatePrint() {
+            if (!cropper) return alert("Carga una foto");
+            const qty = parseInt(document.getElementById('quantity-input').value);
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            const canvas = cropper.getCroppedCanvas({ width: 900, height: 1350 });
+            const imgData = canvas.toDataURL('image/jpeg', 1.0);
+
+            const imgW = 60; 
+            const imgH = 90;
+            const margin = 15; 
+            const gap = 8;
+            let x = margin; 
+            let y = margin;
+
+            for (let i = 0; i < qty; i++) {
+                doc.addImage(imgData, 'JPEG', x, y, imgW, imgH);
+                x += imgW + gap;
+                // En un A4 solo caben 2 o 3 de este tamaño a lo ancho
+                if (x + imgW > 200) { 
+                    x = margin; 
+                    y += imgH + gap; 
+                }
+                if (y + imgH > 280 && i < qty - 1) {
+                    doc.addPage();
+                    x = margin; y = margin;
+                }
+            }
+            doc.save("WepFoto_Billetera.pdf");
+        }
+    </script>
+</body>
+</html>

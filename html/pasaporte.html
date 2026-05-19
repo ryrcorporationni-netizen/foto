@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor Pasaporte - WepFoto León</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <link rel="stylesheet" href="../css/carnet.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+    <div class="app-wrapper">
+        <nav class="top-nav">
+            <button onclick="window.location.href='panel-de-control.html'" class="btn-back">
+                ← Volver al Dashboard
+            </button>
+            <span class="page-title">Edición: PASAPORTE (35x45 mm)</span>
+        </nav>
+
+        <div class="main-editor-layout">
+            <section class="editor-section" id="drop-zone">
+                <input type="file" id="fileInput" hidden accept="image/*">
+                
+                <div id="upload-placeholder" class="placeholder-content">
+                    <div class="icon-upload">🛂</div>
+                    <h2>Carga la foto de Pasaporte</h2>
+                    <p>Proporción oficial: 3.5 x 4.5 cm</p>
+                </div>
+
+                <div class="cropper-container">
+                    <img id="image-to-edit" src="" alt="">
+                </div>
+            </section>
+
+            <aside class="details-panel">
+                <div class="panel-header">
+                    <h3>Detalles del Pedido</h3>
+                    <p style="color: #666; font-size: 12px;">C$ 30.00 c/u | ¡4 por C$ 100.00!</p>
+                </div>
+
+                <div class="config-group">
+                    <label>Cantidad de fotos:</label>
+                    <input type="number" id="quantity-input" min="1" value="1" oninput="updatePrice()" 
+                        style="width: 100%; padding: 12px; border-radius: 10px; border: 2px solid #ddd; font-weight: bold;">
+                </div>
+
+                <div class="delivery-option" style="background: #f0f7ff; padding: 15px; border-radius: 12px; margin: 15px 0; border: 1px solid #3498db;">
+                    <label style="display: flex; align-items: center; cursor: pointer; gap: 10px; font-weight: bold; color: #0d2b38;">
+                        <input type="checkbox" id="delivery-checkbox" onchange="updatePrice()" style="width: 20px; height: 20px; accent-color: #2ecc71;">
+                        🛵 Envío a domicilio (León)
+                    </label>
+                    <p style="font-size: 11px; color: #555; margin: 5px 0 0 30px;">Costo fijo: + C$ 40.00</p>
+                </div>
+
+                <div class="order-summary">
+                    <div class="summary-item">
+                        <span>Medida técnica:</span>
+                        <span>35mm x 45mm</span>
+                    </div>
+
+                    <div id="promo-tag" style="background: #fff3cd; color: #856404; padding: 8px; border-radius: 8px; font-size: 12px; margin: 10px 0; display: none; text-align: center; font-weight: bold; border: 1px solid #ffeeba;">
+                        ✨ ¡Oferta Aplicada! (4 fotos por C$ 100)
+                    </div>
+
+                    <div id="delivery-row" class="summary-item" style="display: none; color: #27ae60; font-weight: bold;">
+                        <span>Servicio de Envío:</span>
+                        <span>C$ 40.00</span>
+                    </div>
+
+                    <div class="price-display">
+                        <span class="label">Total a Cobrar:</span>
+                        <span id="total-price" class="amount">C$ 30.00</span>
+                    </div>
+                </div>
+
+                <button class="btn-print" onclick="generatePrint()">
+                    GENERAR PDF PARA IMPRESIÓN
+                </button>
+            </aside>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('fileInput');
+        const image = document.getElementById('image-to-edit');
+        const placeholder = document.getElementById('upload-placeholder');
+        let cropper;
+
+        // Carga de archivos
+        dropZone.onclick = () => { if(!cropper) fileInput.click(); };
+        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add('drag-active'); };
+        dropZone.ondragleave = () => { dropZone.classList.remove('drag-active'); };
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-active');
+            handleFile(e.dataTransfer.files[0]);
+        };
+        fileInput.onchange = (e) => handleFile(e.target.files[0]);
+
+        function handleFile(file) {
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    image.src = e.target.result;
+                    placeholder.style.display = 'none';
+                    if(cropper) cropper.destroy();
+                    
+                    cropper = new Cropper(image, {
+                        aspectRatio: 35 / 45,
+                        viewMode: 1,
+                        autoCropArea: 1
+                    });
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // LÓGICA DE PRECIO CON OFERTA
+        function updatePrice() {
+            let qty = parseInt(document.getElementById('quantity-input').value) || 0;
+            const deliveryCost = 40;
+            const isDelivery = document.getElementById('delivery-checkbox').checked;
+            const promoTag = document.getElementById('promo-tag');
+            
+            let subtotal = 0;
+
+            // REGLA: 4 por 100, si no, 30 cada una
+            if (qty === 4) {
+                subtotal = 100;
+                promoTag.style.display = 'block';
+            } else {
+                subtotal = qty * 30;
+                promoTag.style.display = 'none';
+            }
+
+            let total = subtotal + (isDelivery ? deliveryCost : 0);
+
+            document.getElementById('delivery-row').style.display = isDelivery ? 'flex' : 'none';
+            document.getElementById('total-price').innerText = `C$ ${total.toFixed(2)}`;
+        }
+
+        // GENERAR PDF
+        async function generatePrint() {
+            if (!cropper) return alert("Por favor, carga una foto.");
+            const qty = parseInt(document.getElementById('quantity-input').value);
+            if (qty < 1) return alert("Cantidad no válida");
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            const canvas = cropper.getCroppedCanvas({ width: 700, height: 900 });
+            const imgData = canvas.toDataURL('image/jpeg', 1.0);
+
+            // Medidas: 35mm x 45mm
+            const imgW = 35; 
+            const imgH = 45;
+            const margin = 10; 
+            const gap = 5;
+            let x = margin; 
+            let y = margin;
+
+            for (let i = 0; i < qty; i++) {
+                doc.addImage(imgData, 'JPEG', x, y, imgW, imgH);
+                x += imgW + gap;
+                if (x + imgW > 200) { x = margin; y += imgH + gap; }
+                if (y + imgH > 280 && i < qty - 1) {
+                    doc.addPage();
+                    x = margin; y = margin;
+                }
+            }
+            doc.save(`WepFoto_Pasaporte_${qty}fotos.pdf`);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Combo 2 - WepFoto León</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <link rel="stylesheet" href="../css/carnet.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+    <div class="app-wrapper">
+        <nav class="top-nav">
+            <button onclick="window.location.href='panel-de-control.html'" class="btn-back">
+                ← Volver al Dashboard
+            </button>
+            <span class="page-title">Configuración: COMBO 2 (4 Fotos Diploma)</span>
+        </nav>
+
+        <div class="main-editor-layout">
+            <section class="editor-section" id="drop-zone">
+                <input type="file" id="fileInput" hidden accept="image/*">
+                
+                <div id="upload-placeholder" class="placeholder-content">
+                    <div class="icon-upload">📜</div>
+                    <h2>Carga la foto para Diploma</h2>
+                    <p>Medida técnica: 50x60 mm</p>
+                </div>
+
+                <div class="cropper-container">
+                    <img id="image-to-edit" src="" alt="">
+                </div>
+            </section>
+
+            <aside class="details-panel">
+                <div class="panel-header">
+                    <h3>Resumen Combo 2</h3>
+                    <p style="color: #666; font-size: 13px;">4 Fotos Diploma + 1 Foto Digital</p>
+                </div>
+
+                <div class="delivery-option" style="background: #fdf2f2; padding: 15px; border-radius: 12px; margin: 20px 0; border: 1px solid #e74c3c;">
+                    <label style="display: flex; align-items: center; cursor: pointer; gap: 10px; font-weight: bold; color: #0d2b38;">
+                        <input type="checkbox" id="delivery-checkbox" onchange="updatePrice()" style="width: 20px; height: 20px; accent-color: #e74c3c;">
+                        🛵 Envío a domicilio (León)
+                    </label>
+                    <p style="font-size: 11px; color: #555; margin: 5px 0 0 30px;">Costo adicional: + C$ 40.00</p>
+                </div>
+
+                <div class="order-summary">
+                    <div class="summary-item">
+                        <span>Contenido:</span>
+                        <span>4 Diplomas + Digital</span>
+                    </div>
+                    <div class="summary-item">
+                        <span>Precio Combo:</span>
+                        <span>C$ 180.00</span>
+                    </div>
+                    <div id="delivery-row" class="summary-item" style="display: none; color: #e67e22; font-weight: bold;">
+                        <span>Servicio Delivery:</span>
+                        <span>C$ 40.00</span>
+                    </div>
+                    <div class="price-display">
+                        <span class="label">Total a Cobrar:</span>
+                        <span id="total-price" class="amount">C$ 180.00</span>
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 12px; margin-top: auto;">
+                    <button class="btn-print" onclick="generatePrint()" style="background: #a2ff3d;">
+                        🖨️ GENERAR PDF (4 DIPLOMAS)
+                    </button>
+                    
+                    <button onclick="downloadDigital()" style="background: #3498db; color: white; border: none; padding: 15px; border-radius: 12px; cursor: pointer; font-weight: 800;">
+                        💾 DESCARGAR FOTO DIGITAL
+                    </button>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('fileInput');
+        const image = document.getElementById('image-to-edit');
+        const placeholder = document.getElementById('upload-placeholder');
+        let cropper;
+
+        dropZone.onclick = () => { if(!cropper) fileInput.click(); };
+        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add('drag-active'); };
+        dropZone.ondragleave = () => { dropZone.classList.remove('drag-active'); };
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-active');
+            handleFile(e.dataTransfer.files[0]);
+        };
+        fileInput.onchange = (e) => handleFile(e.target.files[0]);
+
+        function handleFile(file) {
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    image.src = e.target.result;
+                    placeholder.style.display = 'none';
+                    if(cropper) cropper.destroy();
+                    
+                    // PROPORCIÓN 5:6 PARA DIPLOMA
+                    cropper = new Cropper(image, {
+                        aspectRatio: 5 / 6,
+                        viewMode: 1,
+                        autoCropArea: 1
+                    });
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function updatePrice() {
+            const basePrice = 180; 
+            const deliveryCost = 40;
+            const isDelivery = document.getElementById('delivery-checkbox').checked;
+            
+            const total = isDelivery ? basePrice + deliveryCost : basePrice;
+            
+            document.getElementById('delivery-row').style.display = isDelivery ? 'flex' : 'none';
+            document.getElementById('total-price').innerText = `C$ ${total.toFixed(2)}`;
+        }
+
+        async function generatePrint() {
+            if (!cropper) return alert("Carga una foto primero");
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            const canvas = cropper.getCroppedCanvas({ width: 1000, height: 1200 });
+            const imgData = canvas.toDataURL('image/jpeg', 1.0);
+
+            // Medidas Diploma: 50mm x 60mm
+            const imgW = 50; 
+            const imgH = 60;
+            const margin = 20; 
+            const gap = 10;
+            let x = margin; 
+            let y = margin;
+
+            // El combo es de exactamente 4 fotos
+            for (let i = 0; i < 4; i++) {
+                doc.addImage(imgData, 'JPEG', x, y, imgW, imgH);
+                x += imgW + gap;
+                // Acomodar 2 fotos por fila para que queden bien centradas
+                if (x + imgW > 150) { 
+                    x = margin; 
+                    y += imgH + gap; 
+                }
+            }
+            doc.save("WepFoto_Combo2_Diploma.pdf");
+        }
+
+        // FUNCIÓN PARA DESCARGAR SOLO LA FOTO DIGITAL (ALTA RES)
+        function downloadDigital() {
+            if (!cropper) return alert("Carga una foto primero.");
+            
+            // Generamos un canvas de alta calidad para el archivo digital
+            const canvas = cropper.getCroppedCanvas({ 
+                width: 1200, 
+                height: 1440 
+            });
+            
+            const link = document.createElement('a');
+            link.download = 'WepFoto_Combo2_Digital.jpg';
+            link.href = canvas.toDataURL('image/jpeg', 0.9);
+            link.click();
+        }
+    </script>
+</body>
+</html>

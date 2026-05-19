@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WepFoto León - Configurador Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root { 
+            --primary: #2563eb; 
+            --accent: #a2ff3d; 
+            --dark: #0f172a; 
+            --light: #f8fafc;
+            --border: #e2e8f0;
+            --success: #22c55e;
+        }
+
+        body { 
+            font-family: 'Inter', system-ui, sans-serif; 
+            background: #f1f5f9; 
+            margin: 0; 
+            display: flex; 
+            flex-direction: column; 
+            height: 100vh; 
+            color: var(--dark);
+            overflow: hidden;
+        }
+
+        /* HEADER */
+        header { 
+            background: white; 
+            padding: 12px 40px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            border-bottom: 1px solid var(--border);
+            z-index: 10;
+        }
+
+        .logo { font-weight: 900; font-size: 22px; letter-spacing: -0.5px; }
+        .logo span { color: var(--primary); }
+
+        .cart-trigger { 
+            background: var(--dark); 
+            color: white; 
+            padding: 10px 22px; 
+            border-radius: 50px; 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            font-weight: 700; 
+            transition: 0.3s;
+        }
+
+        /* LAYOUT PRINCIPAL */
+        .app-container { 
+            display: grid; 
+            grid-template-columns: 1fr 420px; 
+            gap: 24px; 
+            padding: 24px; 
+            height: calc(100vh - 75px); 
+            overflow: hidden; 
+        }
+
+        .editor-area { overflow-y: auto; padding-right: 10px; }
+
+        /* TARJETAS */
+        .card { 
+            background: white; 
+            border-radius: 24px; 
+            padding: 24px; 
+            border: 1px solid var(--border); 
+            margin-bottom: 24px; 
+        }
+
+        .card-header { font-weight: 800; font-size: 14px; margin-bottom: 20px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* MOCKUP VISUALIZADOR */
+        .preview-window { 
+            background: #cbd5e1; 
+            border-radius: 20px; 
+            min-height: 450px; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            overflow: hidden;
+            position: relative;
+            padding: 40px;
+        }
+
+        #frame-visual { 
+            background: white; 
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            line-height: 0; 
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4);
+            display: inline-block;
+        }
+
+        /* MARCO TRIPLE RALLA (CORREGIDO Y ESTABLE) */
+        .frame-triple { 
+            border: 18px solid #000 !important; 
+            padding: 10px !important;            
+            background: white !important;
+            box-shadow: inset 0 0 0 8px #000 !important; 
+        }
+
+        /* OPCIONES DE MARCO */
+        .frame-selector { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .option { 
+            border: 2px solid #f1f5f9; 
+            border-radius: 16px; 
+            padding: 12px; 
+            text-align: center; 
+            cursor: pointer; 
+            transition: 0.2s; 
+        }
+        .option.active { border-color: var(--primary); background: #eff6ff; }
+        .swatch { width: 100%; height: 40px; border-radius: 8px; margin-bottom: 8px; }
+
+        /* PANEL DEL CARRITO */
+        #cart-panel { 
+            position: fixed; right: -450px; top: 0; width: 420px; height: 100%; 
+            background: white; z-index: 1000; padding: 30px; 
+            box-shadow: -20px 0 60px rgba(0,0,0,0.15); transition: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex; flex-direction: column;
+        }
+        #cart-panel.open { right: 0; }
+
+        .btn-close { position: absolute; top: 25px; right: 25px; background: none; border: none; font-size: 28px; cursor: pointer; color: #64748b; }
+
+        /* LISTA CARRITO */
+        .cart-item {
+            display: flex; align-items: center; gap: 15px; padding: 15px 0; border-bottom: 1px solid #f1f5f9;
+        }
+        .cart-item img { width: 70px; height: 50px; border-radius: 8px; object-fit: cover; border: 1px solid #eee; }
+
+        /* SECCIÓN ENVÍO */
+        .delivery-box {
+            background: #f8fafc; border-radius: 20px; padding: 20px; margin: 20px 0;
+            display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border);
+        }
+
+        /* BOTONES ACCIÓN */
+        .btn { 
+            width: 100%; padding: 16px; border-radius: 16px; border: none; 
+            font-weight: 800; cursor: pointer; display: flex; 
+            align-items: center; justify-content: center; gap: 12px; 
+            transition: 0.2s; margin-bottom: 12px; font-size: 14px;
+        }
+
+        .btn-back{ 
+            width: 100%; padding: 16px; border-radius: 16px; border: none; 
+            font-weight: 800; cursor: pointer; display: flex; 
+            align-items: center; justify-content: center; gap: 12px; 
+            transition: 0.2s; margin-bottom: 12px; font-size: 14px;
+        }
+        
+        .btn-wa { background: #22c55e; color: white; }
+        .btn-wa:hover { background: #1ba94f; }
+        .btn-pdf { background: var(--accent); color: var(--dark); }
+        .btn-digital { background: #3b82f6; color: white; }
+
+        #img-preview { max-width: 100%; height: auto; display: block; }
+    </style>
+</head>
+<body>
+
+<header>
+    <nav class="top-nav">
+            <button onclick="window.location.href='panel-de-control.html'" class="btn-back">
+                ← Volver al Dashboard
+            </button>
+        </nav>
+
+    <div class="cart-trigger" onclick="toggleCart()">
+        <span>CARRITO</span>
+        <span id="cart-count" style="background: white; color: black; padding: 2px 10px; border-radius: 10px; font-size: 12px;">0</span>
+    </div>
+</header>
+
+<div class="app-container">
+    <div class="editor-area">
+        <div class="card" onclick="document.getElementById('fileInput').click()" style="cursor: pointer; border-style: dashed; text-align: center;">
+            <div class="card-header">1. Fotografía Familiar</div>
+            <input type="file" id="fileInput" hidden accept="image/*" onchange="handleFile(this.files[0])">
+            <div id="upload-ui" style="padding: 20px;">
+                <span style="font-size: 40px;">📸</span>
+                <p style="font-weight: 700; margin-top: 10px;">Haz clic para subir la foto (Combo 4)</p>
+            </div>
+            <div id="cropper-wrapper" style="display:none">
+                <img id="image-to-edit" style="max-width: 100%;">
+            </div>
+        </div>
+
+        <div class="preview-window">
+            <div id="frame-visual" class="frame-triple">
+                <img id="img-preview" src="https://via.placeholder.com/600x450?text=Esperando+Imagen">
+            </div>
+        </div>
+    </div>
+
+    <div class="controls-area">
+        <div class="card">
+            <div class="card-header">2. Selección de Marco</div>
+            <div class="frame-selector">
+                <div class="option active" onclick="updateStyle('Triple Ralla', 380, '#000', 'triple', this)">
+                    <div class="swatch" style="background: #000; border: 2px solid #fff; box-sizing: border-box;"></div>
+                    <span style="font-size: 11px; font-weight: 800;">Triple Ralla</span>
+                </div>
+                <div class="option" onclick="updateStyle('Madera Natural', 300, '#d2b48c', 'simple', this)">
+                    <div class="swatch" style="background: #d2b48c;"></div>
+                    <span style="font-size: 11px; font-weight: 800;">Madera</span>
+                </div>
+                <div class="option" onclick="updateStyle('Madera Caoba', 350, '#4a1a1a', 'simple', this)">
+                    <div class="swatch" style="background: #4a1a1a;"></div>
+                    <span style="font-size: 11px; font-weight: 800;">Caoba</span>
+                </div>
+            </div>
+
+            <button class="btn" style="background: var(--dark); color: white; margin-top: 25px;" onclick="addToCart()">
+                AÑADIR AL CARRITO - <span id="btn-price">C$ 380</span>
+            </button>
+        </div>
+
+        <div class="card" style="background: var(--dark); color: white; padding: 15px;">
+            <div style="font-size: 12px; opacity: 0.6;">ESTATUS</div>
+            <div style="font-weight: 800;">📍 León Centro, Nicaragua</div>
+        </div>
+    </div>
+</div>
+
+<div id="cart-panel">
+    <button class="btn-close" onclick="toggleCart()">✕</button>
+    <h2 style="font-weight: 900; margin-bottom: 25px; font-size: 26px;">Mi Pedido</h2>
+
+    <div id="cart-list" style="flex-grow: 1; overflow-y: auto;">
+        </div>
+
+    <div class="delivery-box">
+        <div>
+            <div style="font-weight: 800; font-size: 15px;">🛵 ¿Necesitas envío?</div>
+            <div style="font-size: 11px; color: #64748b;">Solo disponible para León Centro</div>
+        </div>
+        <input type="checkbox" id="delivery-check" onchange="renderCart()" style="width: 24px; height: 24px; cursor: pointer;">
+    </div>
+
+    <div style="margin-top: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <span style="font-size: 28px; font-weight: 900;">Total</span>
+            <span id="final-total" style="font-size: 28px; font-weight: 950;">C$ 0.00</span>
+        </div>
+
+        <button class="btn btn-wa" onclick="sendWA()">
+            <span>📱</span> PEDIR POR WHATSAPP
+        </button>
+        
+        <button class="btn btn-digital" onclick="downloadDigital()">
+            <span>💾</span> DESCARGAR DIGITAL HD
+        </button>
+
+        <button class="btn btn-pdf" onclick="generatePDF()">
+            <span>🖨️</span> GENERAR PDF DE IMPRESIÓN
+        </button>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+<script>
+    let cropper;
+    let config = { frame: 'Triple Ralla', price: 380, color: '#000', type: 'triple' };
+    let cart = [];
+
+    function handleFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            document.getElementById('upload-ui').style.display = 'none';
+            document.getElementById('cropper-wrapper').style.display = 'block';
+            const img = document.getElementById('image-to-edit');
+            img.src = e.target.result;
+            if(cropper) cropper.destroy();
+            cropper = new Cropper(img, { aspectRatio: 11/8.5, viewMode: 1, crop() { updatePreview(); } });
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function updatePreview() {
+        const canvas = cropper.getCroppedCanvas({ width: 800 });
+        document.getElementById('img-preview').src = canvas.toDataURL();
+    }
+
+    function updateStyle(name, price, color, type, el) {
+        config = { frame: name, price: price, color: color, type: type };
+        document.querySelectorAll('.option').forEach(o => o.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('btn-price').innerText = `C$ ${price}`;
+
+        const visual = document.getElementById('frame-visual');
+        visual.className = "";
+        visual.style.border = "none";
+        visual.style.padding = "0";
+        visual.style.boxShadow = "none";
+
+        if(type === 'triple') {
+            visual.classList.add('frame-triple');
+        } else {
+            visual.style.border = `20px solid ${color}`;
+            visual.style.boxShadow = "0 20px 40px rgba(0,0,0,0.3)";
+        }
+    }
+
+    function toggleCart() { document.getElementById('cart-panel').classList.toggle('open'); }
+
+    function addToCart() {
+        if(!cropper) return alert("Sube una foto primero");
+        const photo = cropper.getCroppedCanvas({ width: 1500 }).toDataURL('image/jpeg');
+        cart.push({...config, photo: photo});
+        renderCart();
+        toggleCart();
+    }
+
+    function renderCart() {
+        const list = document.getElementById('cart-list');
+        list.innerHTML = "";
+        let subtotal = 0;
+        cart.forEach((item, i) => {
+            subtotal += item.price;
+            list.innerHTML += `
+                <div class="cart-item">
+                    <img src="${item.photo}">
+                    <div style="flex-grow:1">
+                        <div style="font-weight:800; font-size:14px;">${item.frame}</div>
+                        <div style="font-weight:700; color:var(--primary);">C$ ${item.price}</div>
+                    </div>
+                    <button onclick="cart.splice(${i},1); renderCart();" style="border:none; color:red; background:none; cursor:pointer;">✕</button>
+                </div>`;
+        });
+        
+        const envio = document.getElementById('delivery-check').checked ? 40 : 0;
+        const total = subtotal + envio;
+        document.getElementById('cart-count').innerText = cart.length;
+        document.getElementById('final-total').innerText = `C$ ${total.toFixed(2)}`;
+    }
+
+    function downloadDigital() {
+        if(cart.length === 0) return alert("Agrega algo al carrito primero");
+        const a = document.createElement('a');
+        a.href = cart[cart.length - 1].photo;
+        a.download = "WepFoto_Digital.jpg";
+        a.click();
+    }
+
+    function generatePDF() {
+        if(cart.length === 0) return alert("El carrito está vacío");
+        
+        const { jsPDF } = window.jspdf;
+        // Creamos el documento en tamaño Carta (Letter) horizontal
+        const doc = new jsPDF({ orientation: 'l', unit: 'in', format: 'letter' });
+        
+        const hojaAncho = 11;
+        const hojaAlto = 8.5;
+        const margen = 1; // Las 2 pulgadas de separación que pides
+
+        // Calculamos el nuevo tamaño de la foto restando los márgenes
+        const fotoAncho = hojaAncho - (margen * 2); // 11 - 4 = 7 pulgadas
+        const fotoAlto = hojaAlto - (margen * 2);   // 8.5 - 4 = 4.5 pulgadas
+
+        cart.forEach((item, i) => {
+            if(i > 0) doc.addPage();
+            
+            // Dibujamos la imagen centrada con el margen de 2 pulgadas
+            // addImage(datos, formato, x, y, ancho, alto)
+            doc.addImage(
+                item.photo, 
+                'JPEG', 
+                margen, 
+                margen, 
+                fotoAncho, 
+                fotoAlto
+            );
+            
+            // Opcional: Dibujar una línea de corte muy fina
+            doc.setLineWidth(0.01);
+            doc.setDrawColor(200, 200, 200);
+            doc.rect(margen, margen, fotoAncho, fotoAlto);
+        });
+
+        doc.save("Impresion_WepFoto_Con_Margen.pdf");
+    }
+
+    function sendWA() {
+        const total = document.getElementById('final-total').innerText;
+        const text = `*NUEVO PEDIDO WEPFOTO*%0A-----------------%0AItems: ${cart.length}%0ATotal: ${total}%0A-----------------%0A_León, Nicaragua_`;
+        window.open(`https://wa.me/50588888888?text=${text}`, '_blank');
+    }
+</script>
+</body>
+</html>

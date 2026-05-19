@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Combo 3 Mix - WepFoto León</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <link rel="stylesheet" href="../css/carnet.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+    <div class="app-wrapper">
+        <nav class="top-nav">
+            <button onclick="window.location.href='panel-de-control.html'" class="btn-back">
+                ← Volver al Dashboard
+            </button>
+            <span class="page-title">Configuración: COMBO 3 (Mix Variado)</span>
+        </nav>
+
+        <div class="main-editor-layout">
+            <section class="editor-section" id="drop-zone">
+                <input type="file" id="fileInput" hidden accept="image/*">
+                <div id="upload-placeholder" class="placeholder-content">
+                    <div class="icon-upload">🧩</div>
+                    <h2>Carga la foto para el Mix</h2>
+                    <p>Se generarán: 4 Carnet, 2 Títulos y 1 Billetera</p>
+                </div>
+                <div class="cropper-container">
+                    <img id="image-to-edit" src="" alt="">
+                </div>
+            </section>
+
+            <aside class="details-panel">
+                <div class="panel-header">
+                    <h3>Resumen Combo Mix</h3>
+                    <p style="color: #666; font-size: 13px;">7 Fotos en total + Digital</p>
+                </div>
+
+                <div class="delivery-option" style="background: #f0fdf4; padding: 15px; border-radius: 12px; margin: 20px 0; border: 1px solid #22c55e;">
+                    <label style="display: flex; align-items: center; cursor: pointer; gap: 10px; font-weight: bold;">
+                        <input type="checkbox" id="delivery-checkbox" onchange="updatePrice()" style="width: 20px; height: 20px;">
+                        🛵 Envío a domicilio (León)
+                    </label>
+                </div>
+
+                <div class="order-summary">
+                    <div class="summary-item" style="font-size: 12px; flex-direction: column; align-items: flex-start;">
+                        <strong>Incluye:</strong>
+                        <span>• 4 Fotos Carnet (2.5x3.5)</span>
+                        <span>• 2 Fotos Título (5x5)</span>
+                        <span>• 1 Foto Billetera (6x9)</span>
+                    </div>
+                    <div class="summary-item">
+                        <span>Precio Combo:</span>
+                        <span>C$ 200.00</span>
+                    </div>
+                    <div id="delivery-row" class="summary-item" style="display: none; color: #27ae60; font-weight: bold;">
+                        <span>Servicio Envío:</span>
+                        <span>C$ 40.00</span>
+                    </div>
+                    <div class="price-display">
+                        <span class="label">Total:</span>
+                        <span id="total-price" class="amount">C$ 200.00</span>
+                    </div>
+                </div>
+
+                <button class="btn-print" onclick="generatePrint()" style="background: #a2ff3d; margin-bottom: 10px;">
+                    🖨️ GENERAR HOJA MIXTA
+                </button>
+                <button class="btn-digital" onclick="downloadDigital()" style="background: #3498db; color: white; width: 100%; padding: 12px; border: none; border-radius: 10px; cursor: pointer; font-weight: bold;">
+                    💾 DESCARGAR DIGITAL
+                </button>
+            </aside>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('fileInput');
+        const image = document.getElementById('image-to-edit');
+        const placeholder = document.getElementById('upload-placeholder');
+        let cropper;
+
+        dropZone.onclick = () => { if(!cropper) fileInput.click(); };
+        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add('drag-active'); };
+        dropZone.ondragleave = () => { dropZone.classList.remove('drag-active'); };
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-active');
+            handleFile(e.dataTransfer.files[0]);
+        };
+        fileInput.onchange = (e) => handleFile(e.target.files[0]);
+
+        function handleFile(file) {
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    image.src = e.target.result;
+                    placeholder.style.display = 'none';
+                    if(cropper) cropper.destroy();
+                    // Usamos proporción 3.5:4.5 que es un punto medio seguro para el mix
+                    cropper = new Cropper(image, {
+                        aspectRatio: 3.5 / 4.5,
+                        viewMode: 1,
+                        autoCropArea: 1
+                    });
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function updatePrice() {
+            const base = 200;
+            const delivery = document.getElementById('delivery-checkbox').checked ? 40 : 0;
+            document.getElementById('delivery-row').style.display = delivery > 0 ? 'flex' : 'none';
+            document.getElementById('total-price').innerText = `C$ ${(base + delivery).toFixed(2)}`;
+        }
+
+        async function generatePrint() {
+            if (!cropper) return alert("Carga una foto");
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const canvas = cropper.getCroppedCanvas({ width: 1000 });
+            const imgData = canvas.toDataURL('image/jpeg', 1.0);
+
+            // --- POSICIONAMIENTO EN HOJA A4 ---
+            
+            // 1. Dos de Título (50x50mm)
+            doc.addImage(imgData, 'JPEG', 10, 10, 50, 50);
+            doc.addImage(imgData, 'JPEG', 65, 10, 50, 50);
+
+            // 2. Una de Billetera (60x90mm)
+            doc.addImage(imgData, 'JPEG', 120, 10, 60, 90);
+
+            // 3. Cuatro de Carnet (25x35mm)
+            doc.addImage(imgData, 'JPEG', 10, 65, 25, 35);
+            doc.addImage(imgData, 'JPEG', 40, 65, 25, 35);
+            doc.addImage(imgData, 'JPEG', 70, 65, 25, 35);
+            doc.addImage(imgData, 'JPEG', 100, 65, 25, 35);
+
+            doc.save("WepFoto_Combo3_Mix.pdf");
+        }
+
+        function downloadDigital() {
+            if (!cropper) return alert("Carga una foto");
+            const canvas = cropper.getCroppedCanvas({ width: 1200 });
+            const link = document.createElement('a');
+            link.download = 'WepFoto_Mix_Digital.jpg';
+            link.href = canvas.toDataURL('image/jpeg', 0.9);
+            link.click();
+        }
+    </script>
+</body>
+</html>

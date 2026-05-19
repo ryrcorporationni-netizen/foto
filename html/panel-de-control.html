@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - WepFoto</title>
+    <link rel="stylesheet" href="../css/panel.css">
+</head>
+<body>
+
+    <div class="dashboard-container">
+        <header class="dash-header">
+            <h1>WepFoto Dashboard</h1>
+            <p>Selecciona el servicio para iniciar la edición</p>
+        </header>
+
+        <section class="section-group">
+            <h2 class="group-title">Medidas Disponibles</h2>
+            <div class="panel-grid">
+                <div class="panel-card" onclick="window.location.href='carnet.html'">
+                    <div class="card-icon">🪪</div>
+                    <h3>CARNET</h3>
+                    <p>2.5 x 3.5 cm</p>
+                </div>
+                
+                <div class="panel-card" onclick="window.location.href='diploma.html'">
+                    <div class="card-icon">📜</div>
+                    <h3>DIPLOMA</h3>
+                    <p>5 x 6 cm</p>
+                </div>
+
+                <div class="panel-card" onclick="window.location.href='pasaporte.html'">
+                    <div class="card-icon">🛂</div>
+                    <h3>PASAPORTE</h3>
+                    <p>3.5 x 4.5 cm</p>
+                </div>
+
+                <div class="panel-card" onclick="window.location.href='visa.html'">
+                    <div class="card-icon">🌎</div>
+                    <h3>VISA / TÍTULO</h3>
+                    <p>5 x 5 cm</p>
+                </div>
+
+                <div class="panel-card" onclick="window.location.href='billetera.html'">
+                    <div class="card-icon">👛</div>
+                    <h3>BILLETERA</h3>
+                    <p>6 x 9 cm</p>
+                </div>
+            </div> </section>
+
+        <section class="section-group">
+            <h2 class="group-title">Combos de Impresión</h2>
+            <div class="panel-grid">
+                <div class="panel-card combo" onclick="window.location.href='combo-1.html'">
+                    <h3>COMBO 1</h3>
+                    <p>8 Fotos Carnet</p>
+                    <p>Foto digital</p>
+                    <div class="price">C$ 100.00</div>
+                </div>
+
+                <div class="panel-card combo" onclick="window.location.href='combo-2.html'">
+                    <h3>COMBO 2</h3>
+                    <p>4 Fotos Diploma</p>
+                    <p>Foto digital</p>
+                    <div class="price">C$ 180.00</div>
+                </div>
+
+                <div class="panel-card combo" onclick="window.location.href='combo-3.html'">
+                    <h3>COMBO 3</h3>
+                    <p>Mix Varias Medidas</p>
+                    <div class="price">C$ 200.00</div>
+                </div>
+
+                <div class="panel-card combo" onclick="window.location.href='combo-4.html'">
+                    <h3>COMBO 4</h3>
+                    <p>1 Foto Tamaño Carta</p>
+                    <p>Marco de madera</p>
+                    <p>Foto Digital</p>
+                    <div class="price">C$ 300.00</div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="dash-footer">
+            <button onclick="window.location.href='../login.html'" class="btn-exit">Cerrar Sesión</button>
+        </footer>
+    </div>
+</body>
+</html>
